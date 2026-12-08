@@ -1,0 +1,451 @@
+{
+  "info": {
+    "name": "SwiftParcel API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Run the folders in order. Seed the DB first (npm run seed)."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000/api/v1"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "agentToken",
+      "value": ""
+    },
+    {
+      "key": "agentEmail",
+      "value": "agent@swiftparcel.com"
+    },
+    {
+      "key": "agentPassword",
+      "value": ""
+    },
+    {
+      "key": "hubId",
+      "value": ""
+    },
+    {
+      "key": "closedHubId",
+      "value": ""
+    },
+    {
+      "key": "parcelId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Register customer (role ignored)",
+      "event": [],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Asha Patel\",\n  \"email\": \"asha@example.com\",\n  \"password\": \"secret12\",\n  \"role\": \"admin\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/auth/register",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth",
+            "register"
+          ]
+        }
+      }
+    },
+    {
+      "name": "2. Login customer",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('token', pm.response.json().token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"asha@example.com\",\n  \"password\": \"secret12\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth",
+            "login"
+          ]
+        }
+      }
+    },
+    {
+      "name": "3. Login agent",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('agentToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{agentEmail}}\",\n  \"password\": \"{{agentPassword}}\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth",
+            "login"
+          ]
+        }
+      }
+    },
+    {
+      "name": "4. List hubs (check X-Cache header)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const h=pm.response.json().hubs;",
+              "pm.collectionVariables.set('hubId', h.find(x=>x.isOperational)._id);",
+              "pm.collectionVariables.set('closedHubId', h.find(x=>!x.isOperational)._id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/hubs",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "hubs"
+          ]
+        }
+      }
+    },
+    {
+      "name": "5. Update hub (agent, clears cache)",
+      "event": [],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{agentToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"city\": \"Junagadh\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/hubs/{{hubId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "hubs",
+            "{{hubId}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "6. Book parcel",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('parcelId', pm.response.json().parcel._id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"originHub\": \"{{hubId}}\",\n  \"destinationCity\": \"Mumbai\",\n  \"destinationPincode\": \"400001\",\n  \"weightKg\": 2.5,\n  \"service\": \"express\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/parcels",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "parcels"
+          ]
+        }
+      }
+    },
+    {
+      "name": "7. Book from non-operational hub (expect 422)",
+      "event": [],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"originHub\": \"{{closedHubId}}\",\n  \"destinationCity\": \"Mumbai\",\n  \"destinationPincode\": \"400001\",\n  \"weightKg\": 1,\n  \"service\": \"standard\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/parcels",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "parcels"
+          ]
+        }
+      }
+    },
+    {
+      "name": "8. Book with bad weight (expect 400)",
+      "event": [],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"originHub\": \"{{hubId}}\",\n  \"destinationCity\": \"Mumbai\",\n  \"destinationPincode\": \"400001\",\n  \"weightKg\": 31,\n  \"service\": \"standard\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/parcels",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "parcels"
+          ]
+        }
+      }
+    },
+    {
+      "name": "9. My parcels",
+      "event": [],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/parcels/my",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "parcels",
+            "my"
+          ]
+        }
+      }
+    },
+    {
+      "name": "10. Update status to in-transit (agent)",
+      "event": [],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{agentToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"in-transit\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/parcels/{{parcelId}}/status",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "parcels",
+            "{{parcelId}}",
+            "status"
+          ]
+        }
+      }
+    },
+    {
+      "name": "11. Cancel parcel (owner; 409 once in transit)",
+      "event": [],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/parcels/{{parcelId}}/cancel",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "parcels",
+            "{{parcelId}}",
+            "cancel"
+          ]
+        }
+      }
+    },
+    {
+      "name": "12. Invalid ObjectId (expect 400)",
+      "event": [],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/parcels/abc/cancel",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "parcels",
+            "abc",
+            "cancel"
+          ]
+        }
+      }
+    },
+    {
+      "name": "13. Duplicate email (expect 409)",
+      "event": [],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Asha Patel\",\n  \"email\": \"asha@example.com\",\n  \"password\": \"secret12\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/auth/register",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth",
+            "register"
+          ]
+        }
+      }
+    }
+  ]
+}

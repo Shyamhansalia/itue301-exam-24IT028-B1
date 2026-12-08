@@ -1,0 +1,28 @@
+## Cache timing (node scripts/measureCache.js)
+MISS: MISS 6.81ms | MISS 2.63ms | MISS 2.59ms | avg 4.01ms
+HIT : HIT 1.59ms | HIT 1.36ms | HIT 1.33ms | avg 1.43ms
+
+## Non-blocking notification (one booking)
+client-side time:
+POST /parcels total_time=0.011291s status=201
+server console:
+[API] 2026-12-08T08:04:17.726Z response sent for SP52770465
+[Notification] 2026-12-08T08:04:17.726Z SMS job started for SP52770465
+[API] 2026-12-08T08:04:17.726Z POST /api/v1/parcels -> 201 (12ms)
+[Notification] 2026-12-08T08:04:19.726Z SMS sent for SP52770465 (2s simulated delay)
+
+## Database error evidence
+-- duplicate key:
+{"message":"Duplicate value: email already exists"} [HTTP 409]
+-- schema validation (hub pincode):
+{"message":"Validation failed","errors":["Pincode must be exactly 6 digits"]} [HTTP 400]
+-- invalid ObjectId:
+{"message":"Invalid _id: 123"} [HTTP 400]
+-- validateParcel (weight 99):
+{"message":"Validation failed","errors":["weightKg must be a number between 0.1 and 30"]} [HTTP 400]
+-- malformed JSON:
+{"message":"Request body is not valid JSON"} [HTTP 400]
+
+## Collections and indexes (mongo driver via mongoose)
+collections: Customer, Hub, Parcel
+Parcel indexes: [{"_id":1},{"trackingId":1},{"customerId":1,"createdAt":-1}]

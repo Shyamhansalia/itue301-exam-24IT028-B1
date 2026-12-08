@@ -1,0 +1,46 @@
+PASS  register -> 201, role forced to customer, no hash {"name":"Test","email":"test1796716913872@example.com","role":"customer","_id":"6b17b9710dfe18b2d3b592ae","createdAt":"2026-12-08T08:01:53.976Z","updatedAt":"2026-12-08T08:01:53.976Z"}
+PASS  duplicate email -> 409 Duplicate value: email already exists
+PASS  register missing fields -> 400 
+PASS  wrong password -> 401 
+PASS  login -> 200 + token, no hash 
+PASS  JWT expires in 1 hour (exp-iat=3600s)
+PASS  GET /hubs -> 200 with 3 hubs incl. one non-operational 
+PASS  second GET /hubs is X-Cache HIT 
+PASS  customer PATCH hub -> 403 
+PASS  agent PATCH hub -> 200 
+PASS  GET after hub update is X-Cache MISS 
+PASS  hub invalid pincode -> 400 Pincode must be exactly 6 digits
+PASS  invalid ObjectId -> 400 Invalid _id: not-an-id
+PASS  unknown hub -> 404 
+PASS  book without token -> 401 
+PASS  book with bad token -> 401 
+PASS  book -> 201 
+PASS  tracking ID matches SP######## SP21827688
+PASS  server charge = round((50+20*2.5)*1.5)=150 charge=150
+PASS  booking responds fast (<1000ms, SMS takes 2000ms) 14ms
+PASS  client-sent charge ignored (standard 1kg = 70) 
+PASS  non-operational hub -> 422 Surat Hub is not operational right now
+PASS  unknown hub -> 400 
+PASS  validation: weight 0.05 -> 400 weightKg must be a number between 0.1 and 30
+PASS  validation: weight 31 -> 400 weightKg must be a number between 0.1 and 30
+PASS  validation: pincode 12345 -> 400 destinationPincode must be exactly 6 digits
+PASS  validation: service bogus -> 400 service must be 'standard' or 'express'
+PASS  weight 30 accepted 
+PASS  weight 0.1 accepted 
+PASS  GET /parcels/my newest first + hub populated 4 parcels
+PASS  other user doesn't see my parcels 
+PASS  non-owner cancel -> 403 
+PASS  owner cancel booked -> 200 cancelled 
+PASS  cancel again -> 409 
+PASS  cancel invalid id -> 400 
+PASS  customer status update -> 403 
+PASS  skip steps -> 409 Invalid transition. booked can only move to in-transit
+PASS  agent -> in-transit 
+PASS  agent -> out-for-delivery 
+PASS  agent -> delivered 
+PASS  delivered is final -> 409 
+PASS  cancelled cannot progress -> 409 
+PASS  cancel in-transit parcel -> 409 
+PASS  unknown route -> 404 JSON 
+
+44 passed, 0 failed
