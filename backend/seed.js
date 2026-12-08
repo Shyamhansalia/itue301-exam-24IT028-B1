@@ -1,14 +1,15 @@
 require('dotenv').config();
-const mongoose = require('mongoose');
 const bcrypt = require('bcrypt');
 const crypto = require('crypto');
+const connectDB = require('./config/db');
+const mongoose = require('mongoose');
 const Hub = require('./models/Hub');
 const Customer = require('./models/Customer');
 const Parcel = require('./models/Parcel');
 const calculateCharge = require('./utils/calculateCharge');
 
 async function seed() {
-  await mongoose.connect(process.env.MONGO_URI);
+  await connectDB();
 
   const hubs = [
     { name: 'Junagadh Hub', city: 'Junagadh', pincode: '362001', isOperational: true },

@@ -1,3 +1,8 @@
+## Latest run — 2026-12-08
+The current suite completed with 52 passed, 0 failed against an isolated temporary database, which was dropped after testing. The first run hit a transient MongoDB Atlas TLS error during registration (50 passed, 2 failed); rerunning after the connection recovered passed all checks.
+
+The detailed 44-check output below is an earlier run snapshot; the latest total above reflects the current test script.
+
 PASS  register -> 201, role forced to customer, no hash {"name":"Test","email":"test1796716913872@example.com","role":"customer","_id":"6b17b9710dfe18b2d3b592ae","createdAt":"2026-12-08T08:01:53.976Z","updatedAt":"2026-12-08T08:01:53.976Z"}
 PASS  duplicate email -> 409 Duplicate value: email already exists
 PASS  register missing fields -> 400 

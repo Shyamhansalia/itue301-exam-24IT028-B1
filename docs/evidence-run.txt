@@ -26,3 +26,41 @@ server console:
 ## Collections and indexes (mongo driver via mongoose)
 collections: Customer, Hub, Parcel
 Parcel indexes: [{"_id":1},{"trackingId":1},{"customerId":1,"createdAt":-1}]
+
+## Latest verification — 2026-12-08 (Windows, Node v25.5.0, MongoDB Atlas)
+
+All API and performance checks used a separate temporary database (`swiftparcel_perf_test_20261208`); it was dropped after the run. The user's application database was not used for these tests.
+
+### API coverage
+`node scripts/apiTests.js`: **52 passed, 0 failed** on the successful rerun. Coverage includes registration/login, role restrictions, hub reads and updates, parcel booking/validation/cancellation/status progression, customer and agent parcel lists, admin dashboard access, and unknown routes.
+
+The first attempt was affected by an intermittent MongoDB Atlas TLS alert during registration (50 passed, 2 failed). The retry completed cleanly. `connectDB()` now retries transient network/server-selection failures up to five times with bounded backoff.
+
+### Lazy-loading build and bundle sizes
+`npm run build` succeeded. The agent panel is emitted as its own lazy-loaded chunk:
+
+| Asset | Size | Gzip |
+|---|---:|---:|
+| Main JavaScript | 185.94 kB | 59.35 kB |
+| AgentPanel chunk | 4.76 kB | 1.56 kB |
+| CSS | 12.81 kB | 3.98 kB |
+
+This confirms the agent panel is split from the main bundle. No browser Network-panel/Slow-3G transfer test was run, so runtime request timing under throttling remains unmeasured.
+
+### Cache performance
+`node scripts/measureCache.js`, three cache misses and three hits against the Atlas test database:
+
+| Run | MISS | HIT |
+|---|---:|---:|
+| 1 | 62.93 ms | 36.87 ms |
+| 2 | 120.76 ms | 40.59 ms |
+| 3 | 105.27 ms | 123.02 ms |
+| **Average** | **96.32 ms** | **66.83 ms** |
+
+Average HIT latency was 29.49 ms (30.6%) lower. The third HIT was slower than its MISS, demonstrating substantial network variance on this small dataset; this is a local observation, not a load-test guarantee.
+
+### Asynchronous event
+The API suite measured a successful booking at **118 ms**. Server logs show `parcel.booked` processing started after the response was sent, and the simulated SMS completion appeared **2.002 seconds** later. This verifies non-blocking response behavior for the in-process event listener.
+
+### Scaling analysis
+These measurements used one API process and do not constitute a multi-instance load test. The hub cache (`node-cache`) and notification event emitter are process-local: separate replicas would have independent cache entries and would not share events. A shared Redis cache and a durable queue/outbox are the next scaling steps; queue consumers should be idempotent and retry failures. The Atlas TLS drops observed during the first test run also show that the current network path needs to be stable before interpreting repeated latency samples as a baseline.
